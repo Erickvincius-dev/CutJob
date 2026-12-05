@@ -1,9 +1,10 @@
 # CUTJOB
 
-
 <!-- AUTOMATION-STATUS:START -->
-**Status automÃ¡tico:** branch `main` Â· atualizaÃ§Ã£o 2026-12-05 20:54 Â· 261 vagas ativas
+**Status automático:** branch `main` · atualização 2026-12-05 20:55 · 261 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
 Diretório de vagas para editores de vídeo. O site reúne oportunidades com uma ficha padronizada — nível, formato, remuneração e ferramentas — e leva o visitante ao link original onde a candidatura é feita.
 
 Este repositório é a versão inicial funcional (MVP) do projeto: busca, filtros, página da vaga, painel administrativo, importação de vagas e redirecionamento com contagem de cliques.

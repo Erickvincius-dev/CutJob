@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Commit, branch e push do projeto CUTJOB com bloqueio de arquivos sensíveis.
 
@@ -157,7 +157,7 @@ if ($titleIndex -ge 0) {
   $nextLineEnd = $readme.IndexOf($lf, $lineEnd + 1)
   if ($nextLineEnd -lt 0) { $nextLineEnd = $readme.Length }
   $crlf = [string][char]13 + [string][char]10
-  $readme = $readme.Insert($nextLineEnd + 1, $crlf + $block + $crlf)
+  $readme = $readme.Insert($lineEnd + 1, $crlf + $block + $crlf + $crlf)
 }
 
 [System.IO.File]::WriteAllText($readmePath, $readme, (New-Object System.Text.UTF8Encoding($false)))
