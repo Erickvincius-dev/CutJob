@@ -6,5 +6,12 @@ out
 data/*.db
 data/*.db-shm
 data/*.db-wal
+data/*.db-journal
+*.tsbuildinfo
+/admin.html
+/filter.html
+/home.html
+/job.html
+/data/home.html
 .DS_Store
 *.log
