@@ -140,25 +140,27 @@ if (Test-Path 'data/cutjob.db') {
 if (-not $count) { $count = '?' }
 
 $block = "<!-- AUTOMATION-STATUS:START -->`n**Status automático:** branch ``$Branch`` · atualização $(Get-Date -Format 'yyyy-MM-dd HH:mm') · $count vagas ativas`n<!-- AUTOMATION-STATUS:END -->"
-$readme = Get-Content -Raw -LiteralPath 'README.md'
+$readmePath = Join-Path $root 'README.md'
+$readme = [System.IO.File]::ReadAllText($readmePath, (New-Object System.Text.UTF8Encoding($false)))
 
-if ($readme -match '(<!-- AUTOMATION-STATUS:START -->.*?<!-- AUTOMATION-STATUS:END -->)') {
-  $readme = [regex]::Replace(
-    $readme,
-    '(<!-- AUTOMATION-STATUS:START -->.*?<!-- AUTOMATION-STATUS:END -->)',
-    $block,
-    [System.Text.RegularExpressions.RegexOptions]::Singleline
-  )
-}
-else {
-  $readme = $readme -replace '(?m)^(# CUTJOB\r?\n)', "`$1`r`n$block`r`n"
-}
-
-[System.IO.File]::WriteAllText(
-  (Join-Path $root 'README.md'),
+$readme = [regex]::Replace(
   $readme,
-  (New-Object System.Text.UTF8Encoding($false))
+  '(<!-- AUTOMATION-STATUS:START -->.*?<!-- AUTOMATION-STATUS:END -->)',
+  '',
+  [System.Text.RegularExpressions.RegexOptions]::Singleline
 )
+$lf = [char]10
+$titleIndex = $readme.IndexOf('# CUTJOB')
+if ($titleIndex -ge 0) {
+  $lineEnd = $readme.IndexOf($lf, $titleIndex)
+  if ($lineEnd -lt 0) { $lineEnd = $readme.Length }
+  $nextLineEnd = $readme.IndexOf($lf, $lineEnd + 1)
+  if ($nextLineEnd -lt 0) { $nextLineEnd = $readme.Length }
+  $crlf = [string][char]13 + [string][char]10
+  $readme = $readme.Insert($nextLineEnd + 1, $crlf + $block + $crlf)
+}
+
+[System.IO.File]::WriteAllText($readmePath, $readme, (New-Object System.Text.UTF8Encoding($false)))
 
 # 5. Stage e bloqueio de sensíveis
 git add -A
