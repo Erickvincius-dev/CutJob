@@ -1,8 +1,11 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `main` · atualização 2026-12-05 20:55 · 261 vagas ativas
+**Status automático:** branch `feat/versionamento-ci-v0.1.1` · versão 0.1.1 · atualização 2026-12-05 21:28 · 261 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
+
 
 
 Diretório de vagas para editores de vídeo. O site reúne oportunidades com uma ficha padronizada — nível, formato, remuneração e ferramentas — e leva o visitante ao link original onde a candidatura é feita.
@@ -298,14 +301,14 @@ A reconciliacao arquiva após `--missing-runs` (padrão 2) sincronizacoes sem a 
 
 ## Versionamento no GitHub
 
-O repositório já tem o remote `origin` em `https://github.com/Erickvincius-dev/CutJob.git`. A `main` é a branch estável. Para cada mudança, use uma branch e o script:
+O repositório já tem o remote `origin` em `https://github.com/Erickvincius-dev/CutJob.git`. A `main` é a branch estável. A versão do projeto está no `package.json` (semver) e no bloco de status acima. O script `github-sync.ps1` incrementa o patch a cada atualização (por exemplo, 0.1.0 -> 0.1.1), cria a branch `<sua-branch>-vX.Y.Z`, atualiza `package.json`/`package-lock.json`, faz commit, push, cria a tag `vX.Y.Z` e abre PR com `gh` quando estiver autenticado.
 
 ```powershell
 cd C:\Users\LITTL\Desktop\EDITOR-JOBS
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\github-sync.ps1 -Message "feat: nova melhoria" -Branch "feat/nova-melhoria"
 ```
 
-O script atualiza o bloco de status deste README (data, branch e nº de vagas), adiciona os arquivos, aborta se encontrar `.env`, `.env.local`, `*.db`, `*.log`, `tsconfig.tsbuildinfo` ou os HTMLs de exportação, depois faz commit, push com upstream e abre PR com `gh` se estiver autenticado. Para um ajuste rápido direto na main:
+Para ver uma versão antiga: `git fetch --tags` e `git checkout vX.Y.Z`, ou `git switch <branch>-vX.Y.Z`. As branches e tags antigas ficam no GitHub. A versão 0.1.0 foi marcada como `v0.1.0`; cada atualização cria uma tag nova. O script atualiza o bloco de status deste README (data, branch, versão e nº de vagas), adiciona os arquivos, aborta se encontrar `.env`, `.env.local`, `*.db`, `*.log`, `tsconfig.tsbuildinfo` ou os HTMLs de exportação, depois faz commit, push com upstream, tag e abre PR. Para um ajuste rápido direto na main:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\github-sync.ps1 -Message "fix: ajuste" -DirectToMain
