@@ -1,8 +1,11 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `feat/versionamento-ci-v0.1.1` · versão 0.1.1 · atualização 2026-12-05 21:28 · 261 vagas ativas
+**Status automático:** branch `ci/workflow-v0.1.2` · versão 0.1.2 · atualização 2026-12-05 21:36 · 261 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
+
 
 
 
