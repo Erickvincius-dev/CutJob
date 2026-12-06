@@ -90,36 +90,44 @@ if ($trackedSensitive.Count -gt 0) {
   Fail "Arquivo(s) sensível/temporário(s) já estão rastreados: $($trackedSensitive -join ', '). Use git rm --cached e adicione ao .gitignore."
 }
 
-# 2. Branch
+# 2. Branch e versão
 $current = (git branch --show-current)
-if (-not $Branch) {
-  if ($DirectToMain) { $Branch = 'main' }
-  else { $Branch = "chore/update-$(Get-Date -Format 'yyyyMMdd-HHmm')" }
+$baseBranch = $Branch
+if (-not $baseBranch) {
+  if ($DirectToMain) { $baseBranch = 'main' }
+  else { $baseBranch = "chore/update-$(Get-Date -Format 'yyyyMMdd-HHmm')" }
 }
 
-if ($DirectToMain -and $Branch -ne 'main') {
+if ($DirectToMain -and $baseBranch -ne 'main') {
   Fail 'Com -DirectToMain, use -Branch main (ou omita -Branch).'
 }
-if ($Branch -eq 'main' -and -not $DirectToMain) {
+if ($baseBranch -eq 'main' -and -not $DirectToMain) {
   Fail 'Para mexer na main, use -DirectToMain. Para uma branch, informe -Branch.'
 }
 
-if ($Branch -ne $current) {
-  git show-ref --verify --quiet "refs/heads/$Branch"
+$newVersion = node -e "const p=require('./package.json').version.split('-')[0].split('.'); p[2]=String(Number(p[2])+1); console.log(p.join('.'))"
+$newVersion = $newVersion.Trim()
+if ($DirectToMain) { $targetBranch = 'main' } else { $targetBranch = "$baseBranch-v$newVersion" }
+
+if ($targetBranch -ne $current) {
+  git show-ref --verify --quiet "refs/heads/$targetBranch"
   if ($LASTEXITCODE -eq 0) {
-    git switch $Branch
+    git switch $targetBranch
   }
   else {
-    git ls-remote --exit-code --heads origin $Branch *> $null
+    git ls-remote --exit-code --heads origin $targetBranch *> $null
     if ($LASTEXITCODE -eq 0) {
-      git switch -c $Branch --track "origin/$Branch"
+      git switch -c $targetBranch --track "origin/$targetBranch"
     }
     else {
-      git switch -c $Branch
+      git switch -c $targetBranch
     }
   }
-  if ($LASTEXITCODE -ne 0) { Fail "Não foi possível trocar para a branch $Branch." }
+  if ($LASTEXITCODE -ne 0) { Fail "Não foi possível trocar para a branch $targetBranch." }
 }
+
+npm version $newVersion --no-git-tag-version --allow-same-version
+if ($LASTEXITCODE -ne 0) { Fail 'Falha ao atualizar a versão em package.json.' }
 
 # 3. Checks
 if (-not $SkipChecks) {
@@ -139,7 +147,7 @@ if (Test-Path 'data/cutjob.db') {
 }
 if (-not $count) { $count = '?' }
 
-$block = "<!-- AUTOMATION-STATUS:START -->`n**Status automático:** branch ``$Branch`` · atualização $(Get-Date -Format 'yyyy-MM-dd HH:mm') · $count vagas ativas`n<!-- AUTOMATION-STATUS:END -->"
+$block = "<!-- AUTOMATION-STATUS:START -->`n**Status automático:** branch ``$targetBranch`` · versão $newVersion · atualização $(Get-Date -Format 'yyyy-MM-dd HH:mm') · $count vagas ativas`n<!-- AUTOMATION-STATUS:END -->"
 $readmePath = Join-Path $root 'README.md'
 $readme = [System.IO.File]::ReadAllText($readmePath, (New-Object System.Text.UTF8Encoding($false)))
 
@@ -186,14 +194,23 @@ if ($blocked.Count -gt 0) {
 }
 
 # 6. Commit
-git commit -m $Message
+git commit -m "[v$newVersion] $Message"
 if ($LASTEXITCODE -ne 0) { Fail 'Commit falhou.' }
 
-# 7. Push
+# 7. Push e tag
 if (-not $NoPush) {
-  Write-Host "Fazendo push de $Branch..." -ForegroundColor Cyan
-  git push -u origin $Branch
+  Write-Host "Fazendo push de $targetBranch..." -ForegroundColor Cyan
+  git push -u origin $targetBranch
   if ($LASTEXITCODE -ne 0) { Fail 'Push falhou. Autentique com gh auth login e tente novamente.' }
+
+  $tag = "v$newVersion"
+  git rev-parse -q --verify "refs/tags/$tag" *> $null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Criando tag $tag..." -ForegroundColor Cyan
+    git tag -a $tag -m "Versão $newVersion"
+    git push origin $tag
+    if ($LASTEXITCODE -ne 0) { Fail "Push da tag $tag falhou." }
+  }
 }
 
 # 8. PR
@@ -206,11 +223,11 @@ if (-not $NoPr -and -not $DirectToMain -and -not $NoPush) {
     if ($LASTEXITCODE -eq 0) {
       $base = & $gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name' 2>$null
       if ($base) {
-        & $gh pr create --base $base --head $Branch --title $Message --body "Atualização automática via scripts/github-sync.ps1.`n`nBranch: $Branch`nMensagem: $Message"
+        & $gh pr create --base $base --head $targetBranch --title "[v$newVersion] $Message" --body "Atualização automática via scripts/github-sync.ps1.`n`nVersão: $newVersion`nBranch: $targetBranch`nTag: v$newVersion`nMensagem: $Message"
       }
     }
   }
 }
 
-Write-Host "Pronto: commit em $Branch." -ForegroundColor Green
-if (-not $NoPush) { Write-Host "Push concluído para origin/$Branch." -ForegroundColor Green }
+Write-Host "Pronto: commit em $targetBranch (versão $newVersion)." -ForegroundColor Green
+if (-not $NoPush) { Write-Host "Push concluído para origin/$targetBranch e tag v$newVersion." -ForegroundColor Green }
