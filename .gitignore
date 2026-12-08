@@ -7,6 +7,9 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 data/*.db-journal
+data/backups/
+data/sync-status.json
+data/health.json
 *.tsbuildinfo
 /admin.html
 /filter.html
@@ -16,3 +19,5 @@ data/*.db-journal
 .DS_Store
 *.log
 scripts/sync-worker-task.ps1
+scripts/backup-worker-task.ps1
+scripts/health-worker-task.ps1

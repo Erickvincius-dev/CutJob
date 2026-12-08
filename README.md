@@ -1,8 +1,11 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `chore/scheduler-oculto-v0.1.3` · versão 0.1.3 · atualização 2026-12-08 07:56 · 256 vagas ativas
+**Status automático:** branch `feat/etapa-4-3-v0.1.4` · versão 0.1.4 · atualização 2026-12-08 09:06 · 256 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
+
 
 
 
@@ -34,6 +37,12 @@ Este repositório é a versão inicial funcional (MVP) do projeto: busca, filtro
 - Reconciliação do site: após duas sincronizações sem aparecer na lista ativa, a vaga é arquivada (não apagada) e fica no admin para reativação.
 - Agendamento automático no Windows Task Scheduler, com log em `data/sync.log`.
 - Versionamento automatizado no GitHub: o script cria branch, commita, faz push, abre PR, bloqueia arquivos sensíveis e atualiza este status.
+- Paginação “Ver mais” (300 por página) com filtros que reiniciam na primeira página.
+- Revisão de fichas incompletas no admin (nível, remuneração, ferramentas) com destaque no listado e aviso no formulário de edição.
+- Importação de JSON pelo painel, com validação item a item e relatório de erros.
+- Backups automáticos diários, checagem de saúde a cada 6h, status da última sincronização e alertas no admin/log.
+- Runner de migrações versionado com backup antes de mudanças de schema.
+- Coletores opcionais de Discord e X/Twitter (API oficial), com o mesmo contrato/upsert.
 - O banco começa vazio de propósito, para não misturar dados fictícios com reais. Dados de demonstração opcionais via `npm run seed:demo`.
 - SEO básico: sitemap, robots, metadados e JSON-LD `JobPosting` nas páginas.
 - Layout responsivo e visual escuro com destaque lime.
@@ -127,6 +136,8 @@ npm run import -- data/jobs.json
 
 O campo opcional `externalId` permite atualizar a mesma vaga em execuções futuras. Sem ele, o sistema usa a origem + URL como chave de desduplicação. O `npm run import` é idempotente por esse par.
 
+Também é possível importar pelo painel em `/admin`, na seção **Importar JSON**: o validador é o mesmo, cada item é processado e os erros são listados sem parar no primeiro. O limite é 2 MB por arquivo.
+
 ## Estrutura
 
 ```text
@@ -210,6 +221,9 @@ O `saveJob` já faz upsert e atualiza ferramentas. Um coletor só precisa buscar
 - Para tempo real: Gateway `MESSAGE_CREATE`.
 - Use `message.id` como `externalId`, monte `sourceLabel` com servidor/canal e salve o link `https://discord.com/channels/{guild_id}/{channel_id}/{message_id}`.
 - Só colete canais e servidores onde você tem permissão e que permitem; respeite limites de taxa e o ToS.
+- Colar as credenciais no `.env.local` (`DISCORD_BOT_TOKEN` e `DISCORD_CHANNEL_ID`) e rodar:
+  `npm run sync:discord -- --dry-run` (não salva) e depois `npm run sync:discord`.
+- O limite por execução é de até 100 mensagens do canal. O coletor usa o `message.id` como `externalId` e o link do canal/mensagem como `sourceUrl`.
 
 ### YT Jobs (coletor local)
 
@@ -281,6 +295,7 @@ Implementado em `scripts/sync-youtube.ts` + `src/lib/sources/`.
 - Exemplo de consulta: `"vaga editor" OR "vagas de edição" -filter:replies`.
 - Use o `id` do post como `externalId` e o link `https://x.com/{user}/status/{id}`.
 - Não faça scraping: use a API oficial ou aceite apenas envios manuais.
+- Com `X_BEARER_TOKEN` no `.env.local`, rode `npm run sync:x -- --dry-run` (não salva) e depois `npm run sync:x`. A query padrão é `"vaga editor" OR "vagas de edição" -filter:replies`; use `--query="..."` para trocar. O limite por execução é de 10 a 100 resultados.
 
 ### LinkedIn, Instagram e portais
 
@@ -304,6 +319,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\remove-scheduler.ps1
 A tarefa roda como o usuário atual, com logon interativo; se o computador dormir, o `StartWhenAvailable` executa quando ele voltar. O log fica em `data\sync.log` (ignorado pelo Git). Em Linux/macOS, um cron pode chamar `npm run sync:ytjobs` a cada 30 minutos, ajustando o caminho do projeto.
 
 A reconciliacao arquiva após `--missing-runs` (padrão 2) sincronizacoes sem a vaga aparecer na lista ativa. Vagas arquivadas não são apagadas e podem ser reativadas no admin. Se a fonte falhar ou a listagem não completar, a reconciliacao não roda/é ignorada para não arquivar em massa.
+
+## Operação e qualidade (4.3)
+
+- Backups: `npm run backup:db` (diário via tarefa `CUTJOB Backup`, 03:00; retenção de 30; `data/backups/`).
+- Saúde: `npm run check:health` (a cada 6h via `CUTJOB Health`); confere a última sincronização (3h), o banco não vazio e o backup (2 dias); escreve `data/health.json` e mostra alerta no admin/log.
+- Status: o worker do `CUTJOB Sync` escreve `data/sync-status.json` com início, fim, código de saída e sucesso.
+- Migrações: o `src/lib/db.ts` tem um runner com `schema_migrations`; ao mudar o schema, adicione uma entrada em `MIGRATIONS` e ele faz backup antes e aplica em transação.
+- Qualidade: o admin lista vagas sem nível, remuneração ou ferramentas; o formulário de edição aponta os campos; os coletores imprimem o que falta.
 
 ## Versionamento no GitHub
 

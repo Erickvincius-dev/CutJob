@@ -4,7 +4,7 @@ export type Level = "iniciante" | "intermediario" | "avancado" | "qualquer" | "n
 
 export type EmploymentType = "remoto" | "hibrido" | "presencial" | "qualquer" | "nao-informado";
 
-export type ManagedBy = "manual" | "ytjobs-site" | "ytjobs-telegram";
+export type ManagedBy = "manual" | "ytjobs-site" | "ytjobs-telegram" | "discord" | "x";
 
 export type Job = {
   id: number;

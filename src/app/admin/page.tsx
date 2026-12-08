@@ -1,16 +1,48 @@
+import fs from "node:fs";
+import path from "node:path";
 import { isAdmin } from "@/lib/auth";
 import { getStats, listAllJobs } from "@/lib/db";
+import { missingFieldLabels, jobMissingFields } from "@/lib/job-quality";
 import { AdminLogin } from "@/components/AdminLogin";
+import { ImportJobs } from "@/components/ImportJobs";
 import { JobForm } from "@/components/JobForm";
+import { OperationPanel } from "@/components/OperationPanel";
 import { DeleteButton } from "@/components/DeleteButton";
 import { logoutAction, toggleJobAction } from "@/app/actions";
 import { LEVELS, SOURCES } from "@/lib/constants";
 import Link from "next/link";
 
+const DATA_DIR = path.join(process.cwd(), "data");
+
+function readJson<T>(name: string): T | null {
+  const file = path.join(DATA_DIR, name);
+  if (!fs.existsSync(file)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+function listBackups() {
+  const dir = path.join(DATA_DIR, "backups");
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((name) => name.endsWith(".db"))
+    .map((name) => {
+      const stat = fs.statSync(path.join(dir, name));
+      return { name, size: stat.size, createdAt: stat.mtime.toISOString() };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 const MANAGED_LABELS: Record<string, string> = {
   manual: "Manual",
   "ytjobs-site": "Site",
   "ytjobs-telegram": "Telegram",
+  discord: "Discord",
+  x: "X",
 };
 
 export const dynamic = "force-dynamic";
@@ -28,6 +60,10 @@ export default async function AdminPage() {
 
   const jobs = listAllJobs();
   const stats = getStats();
+  const reviewJobs = jobs.filter((job) => jobMissingFields(job).length > 0);
+  const syncStatus = readJson<unknown>("sync-status.json");
+  const health = readJson<unknown>("health.json");
+  const backups = listBackups();
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 md:py-14">
@@ -63,6 +99,9 @@ export default async function AdminPage() {
           <div className="mt-5">
             <JobForm />
           </div>
+          <div className="mt-6 border-t border-line pt-5">
+            <ImportJobs />
+          </div>
         </section>
 
         <aside className="space-y-4">
@@ -90,6 +129,49 @@ export default async function AdminPage() {
           </div>
         </aside>
       </div>
+
+      <OperationPanel sync={syncStatus} health={health} backups={backups} reviewCount={reviewJobs.length} />
+
+      {reviewJobs.length > 0 && (
+        <section id="revisar" className="mt-6 scroll-mt-24 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400/80">Qualidade</p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-amber-100">Revisar fichas incompletas</h2>
+          <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
+            {reviewJobs.length} {reviewJobs.length === 1 ? "vaga" : "vagas"} sem nível, remuneração ou
+            ferramentas. Complete no editar; a ficha fica destacada no listado.
+          </p>
+
+          <div className="mt-3 divide-y divide-amber-400/10">
+            {reviewJobs.slice(0, 20).map((job) => (
+              <div
+                key={job.id}
+                className="flex flex-col gap-1 py-2 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <Link
+                  href={`/admin/editar/${job.id}`}
+                  className="min-w-0 truncate text-sm text-zinc-200 transition hover:text-lime"
+                >
+                  {job.title}
+                </Link>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-amber-300">
+                  <span>Faltam: {missingFieldLabels(job)}</span>
+                  <Link
+                    href={`/admin/editar/${job.id}`}
+                    className="underline underline-offset-2 transition hover:text-white"
+                  >
+                    Editar
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+          {reviewJobs.length > 20 && (
+            <p className="mt-2 text-xs text-amber-300/70">
+              E mais {reviewJobs.length - 20} no listado completo.
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
@@ -119,6 +201,11 @@ export default async function AdminPage() {
                   {job.managedBy !== "manual" && (
                     <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                       {MANAGED_LABELS[job.managedBy] ?? "Manual"}
+                    </span>
+                  )}
+                  {jobMissingFields(job).length > 0 && (
+                    <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      Faltam: {missingFieldLabels(job)}
                     </span>
                   )}
                 </div>

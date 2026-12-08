@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createJobAction, type FormState } from "@/app/actions";
 import { LEVELS, SOURCES, TOOLS, WORK_TYPES } from "@/lib/constants";
+import { MISSING_FIELD_LABELS, jobMissingFields } from "@/lib/job-quality";
 import type { Job } from "@/lib/types";
 
 const now = new Date();
@@ -17,11 +18,13 @@ const inputClass = (hasError?: string) =>
 function Field({
   label,
   error,
+  warning,
   children,
   className = "",
 }: {
   label: string;
   error?: string;
+  warning?: string;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -29,6 +32,7 @@ function Field({
     <label className={`flex flex-col gap-1.5 ${className}`}>
       <span className="text-xs font-semibold text-zinc-400">{label}</span>
       {children}
+      {warning && <span className="text-xs text-amber-300">{warning}</span>}
       {error && <span className="text-xs text-red-400">{error}</span>}
     </label>
   );
@@ -54,6 +58,8 @@ export function JobForm({
   const [state, formAction, pending] = useActionState<FormState, FormData>(action, { ok: false });
   const formRef = useRef<HTMLFormElement>(null);
   const router = useRouter();
+  const missing = job ? jobMissingFields(job) : [];
+  const missingLabel = missing.map((field) => MISSING_FIELD_LABELS[field]).join(", ");
 
   useEffect(() => {
     if (state.ok) {
@@ -74,6 +80,12 @@ export function JobForm({
       {state.ok && (
         <div className="rounded-xl border border-lime/25 bg-lime/5 px-3 py-2.5 text-sm text-lime">
           {successMessage}
+        </div>
+      )}
+      {job && missing.length > 0 && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-sm text-amber-200">
+          Esta ficha está incompleta: <strong className="font-semibold">{missingLabel}</strong>. Complete
+          antes de publicar.
         </div>
       )}
 
@@ -134,7 +146,7 @@ export function JobForm({
           />
         </Field>
 
-        <Field label="Nível">
+        <Field label="Nível" warning={job?.level === "nao-informado" ? "Nível não informado. Escolha uma opção para completar." : undefined}>
           <select name="level" className={inputClass()} defaultValue={job?.level ?? "intermediario"}>
             {Object.entries(LEVELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -158,7 +170,10 @@ export function JobForm({
           </select>
         </Field>
 
-        <Field label="Remuneração">
+        <Field
+          label="Remuneração"
+          warning={job && !job.salary?.trim() ? "Faltou informar. A ficha fica marcada como incompleta." : undefined}
+        >
           <input
             name="salary"
             maxLength={80}
@@ -213,6 +228,9 @@ export function JobForm({
             ))}
           </div>
           {state.fieldErrors?.tools && <p className="mt-2 text-xs text-red-400">{state.fieldErrors.tools}</p>}
+          {job && job.tools.length === 0 && (
+            <p className="mt-2 text-xs text-amber-300">Nenhuma ferramenta selecionada. A ficha fica marcada como incompleta.</p>
+          )}
         </div>
 
         <div className="flex flex-col gap-3 border-t border-line pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">

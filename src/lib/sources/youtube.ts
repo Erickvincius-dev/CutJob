@@ -75,7 +75,7 @@ export function extractSalary(text: string): string | null {
   return match ? match[0].replace(/\s+/g, " ").trim().slice(0, 80) : null;
 }
 
-function looksLikeJob(text: string) {
+export function looksLikeJob(text: string) {
   return JOB_PATTERN.test(text);
 }
 
