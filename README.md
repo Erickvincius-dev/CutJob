@@ -1,7 +1,7 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `feat/fontes-ativas-v0.1.5` · versão 0.1.5 · atualização 2026-12-08 10:47 · 256 vagas ativas
+**Status automático:** branch `main` · versão 0.1.5 · atualização 2026-12-08 20:57 · 257 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
 
 
