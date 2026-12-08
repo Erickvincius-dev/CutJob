@@ -673,8 +673,8 @@ story.append(
 story.append(para("8. GitHub: estado atual e fluxo com gh", h1))
 story.append(
     para(
-        "O remote é https://github.com/Erickvincius-dev/CutJob.git. A main está em 74c62fe, o merge do "
-        "PR #6, que inclui 0.1.4 (dd7dc34) e 0.1.5 (01c5748). A tag v0.1.5 aponta para 01c5748, "
+        "O remote é https://github.com/Erickvincius-dev/CutJob.git. O merge do PR #6 é 74c62fe e "
+        "inclui 0.1.4 (dd7dc34) e 0.1.5 (01c5748). A tag v0.1.5 aponta para 01c5748, "
         "que agora é ancestral da main. O PR #6 foi mergeado com merge commit, com 28 arquivos, "
         "+1537/-66 e build passando no Actions. O PR #5 apareceu como merged porque a 0.1.4 já "
         "estava incluída no #6."
@@ -687,7 +687,7 @@ story.append(
             ["PR #6", "[v0.1.5] feat: fontes ativacao discord x instagram linkedin", "Mergeado em main (74c62fe), 28 arquivos, +1537/-66, CI build pass. Inclui 0.1.4 + 0.1.5."],
             ["PR #5", "[v0.1.4] feat: etapa 4.3 - fontes, qualidade, paginação e operação", "Merged automaticamente: a 0.1.4 já estava dentro do #6."],
             ["Tag v0.1.5", "01c5748", "Publicada no remoto e alcançável a partir da main."],
-            ["Branch", "feat/fontes-ativas-v0.1.5", "Deletada após o merge; main em 74c62fe."],
+            ["Branch", "feat/fontes-ativas-v0.1.5", "Deletada após o merge; merge do #6 em 74c62fe."],
         ],
         [CONTENT_W * 0.14, CONTENT_W * 0.50, CONTENT_W * 0.36],
         first_col_bold=True,
