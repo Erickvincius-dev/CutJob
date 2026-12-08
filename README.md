@@ -1,8 +1,11 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `ci/workflow-v0.1.2` · versão 0.1.2 · atualização 2026-12-05 21:36 · 261 vagas ativas
+**Status automático:** branch `chore/scheduler-oculto-v0.1.3` · versão 0.1.3 · atualização 2026-12-08 07:56 · 256 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
+
 
 
 
@@ -285,7 +288,7 @@ Não faça scraping dessas plataformas. Use APIs oficiais quando houver, formul�
 
 ### Agendamento
 
-A tarefa `CUTJOB Sync` roda a cada 30 minutos no Windows Task Scheduler. O script gera um worker com o caminho absoluto do `npm` e registra tudo em `data\sync.log`.
+A tarefa `CUTJOB Sync` roda a cada 30 minutos no Windows Task Scheduler, em janela oculta. O script gera um worker PowerShell com o caminho absoluto do `npm`, usa a pasta do projeto como diretório de trabalho e registra tudo em `data\sync.log`.
 
 ```powershell
 cd C:\Users\LITTL\Desktop\EDITOR-JOBS
