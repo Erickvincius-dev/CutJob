@@ -62,7 +62,22 @@ export default async function HomePage({
     sort: sort as JobFilters["sort"],
   };
 
-  const { jobs, total } = listJobs(filters);
+  const limit = Math.min(Math.max(Number(one(sp.limite)) || 300, 1), 1000);
+  const offset = Math.max(Number(one(sp.offset)) || 0, 0);
+
+  const { jobs, total } = listJobs(filters, { limit, offset });
+  const hasMore = offset + jobs.length < total;
+
+  const nextParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(sp)) {
+    if (Array.isArray(value)) {
+      for (const item of value) nextParams.append(key, item);
+    } else if (value !== undefined) {
+      nextParams.set(key, value);
+    }
+  }
+  nextParams.set("limite", String(limit));
+  nextParams.set("offset", String(offset + jobs.length));
 
   return (
     <div>
@@ -181,11 +196,28 @@ export default async function HomePage({
             </div>
           </div>
         ) : (
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {jobs.map((job) => (
-              <JobCard key={job.id} job={job} />
-            ))}
-          </div>
+          <>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {jobs.map((job) => (
+                <JobCard key={job.id} job={job} />
+              ))}
+            </div>
+            <div className="mt-8 flex flex-col items-center gap-3">
+              <p className="text-xs text-zinc-500">
+                Mostrando {offset + jobs.length} de {total} {total === 1 ? "vaga" : "vagas"}
+              </p>
+              {hasMore ? (
+                <Link
+                  href={`/?${nextParams.toString()}`}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-panel px-5 text-sm font-semibold text-zinc-200 transition hover:border-lime/40 hover:text-white"
+                >
+                  Ver mais
+                </Link>
+              ) : (
+                <p className="text-xs text-zinc-600">Fim da listagem.</p>
+              )}
+            </div>
+          </>
         )}
       </section>
 

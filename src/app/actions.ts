@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { deleteJob, getJobById, saveJob, setJobActive } from "@/lib/db";
+import { importJobsFromUnknown } from "@/lib/import-jobs";
 import { fieldErrors, jobInputSchema } from "@/lib/job-schema";
 import { isAdmin, signIn, signOut } from "@/lib/auth";
 import { ZodError } from "zod";
@@ -92,6 +93,46 @@ export async function updateJobAction(_prev: FormState, formData: FormData): Pro
   } catch {
     return { ok: false, error: "Não foi possível salvar as alterações. Tente novamente." };
   }
+}
+
+export type ImportState = {
+  ok: boolean;
+  imported: number;
+  total: number;
+  errors: string[];
+  error?: string;
+};
+
+export async function importJobsAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  if (!(await isAdmin())) {
+    return { ok: false, imported: 0, total: 0, errors: [], error: "Sessão expirada. Entre novamente." };
+  }
+
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, imported: 0, total: 0, errors: [], error: "Selecione um arquivo JSON." };
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    return { ok: false, imported: 0, total: 0, errors: [], error: "O arquivo deve ter no máximo 2 MB." };
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await file.text());
+  } catch {
+    return { ok: false, imported: 0, total: 0, errors: [], error: "O arquivo não é um JSON válido." };
+  }
+
+  const result = importJobsFromUnknown(raw, `import-${Date.now()}`);
+  revalidatePath("/");
+  revalidatePath("/admin");
+
+  return {
+    ok: result.imported > 0 && result.errors.length === 0,
+    imported: result.imported,
+    total: result.total,
+    errors: result.errors,
+  };
 }
 
 export async function toggleJobAction(formData: FormData) {

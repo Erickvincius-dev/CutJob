@@ -16,6 +16,8 @@ export function Filters() {
 
   function update(patch: Record<string, string | string[] | null>) {
     const params = new URLSearchParams(sp.toString());
+    params.delete("limite");
+    params.delete("offset");
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) params.delete(key);
       else if (Array.isArray(value)) {

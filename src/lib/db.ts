@@ -45,9 +45,47 @@ function getConnection() {
   return db;
 }
 
+type Migration = { version: number; description: string; up: string };
+
+const SCHEMA_VERSION = 1;
+
+const MIGRATIONS: Migration[] = [
+  // Quando o schema mudar, adicione uma versão aqui. O runner faz backup
+  // antes de aplicar e registra a versão em schema_migrations.
+  // { version: 2, description: "Adicionar campo X", up: "ALTER TABLE jobs ADD COLUMN x TEXT" },
+];
+
+function backupBeforeMigration(db: DatabaseSync) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = path.join(DATA_DIR, "backups");
+  fs.mkdirSync(dir, { recursive: true });
+  let target = path.join(dir, `pre-migration-${stamp}.db`);
+  let suffix = 2;
+  while (fs.existsSync(target)) {
+    target = path.join(dir, `pre-migration-${stamp}-${suffix}.db`);
+    suffix += 1;
+  }
+  db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+}
+
 function migrate(db: DatabaseSync) {
   db.exec(`
-    CREATE TABLE IF NOT EXISTS jobs (
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      applied_at TEXT NOT NULL,
+      description TEXT
+    );
+  `);
+
+  const applied = new Set(
+    (db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map(
+      (row) => row.version,
+    ),
+  );
+
+  if (!applied.has(SCHEMA_VERSION)) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS jobs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       slug TEXT NOT NULL UNIQUE,
       title TEXT NOT NULL,
@@ -125,6 +163,30 @@ function migrate(db: DatabaseSync) {
     db.prepare(
       "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('ytjobs_site_managed_backfill', datetime('now'))",
     ).run();
+  }
+
+  db.prepare(`
+    INSERT INTO schema_migrations (version, applied_at, description)
+    VALUES (?, datetime('now'), ?)
+  `).run(SCHEMA_VERSION, "Schema inicial");
+  }
+
+  for (const migration of MIGRATIONS) {
+    if (applied.has(migration.version)) continue;
+
+    backupBeforeMigration(db);
+    db.exec("BEGIN");
+    try {
+      db.exec(migration.up);
+      db.prepare(`
+        INSERT INTO schema_migrations (version, applied_at, description)
+        VALUES (?, datetime('now'), ?)
+      `).run(migration.version, migration.description);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   }
 }
 
@@ -286,8 +348,13 @@ function loadToolIds(ids: number[]) {
   return toolsByJob;
 }
 
-export function listJobs(filters: JobFilters): { jobs: Job[]; total: number } {
+export function listJobs(
+  filters: JobFilters,
+  options: { limit?: number; offset?: number } = {},
+): { jobs: Job[]; total: number } {
   const db = getConnection();
+  const limit = Math.min(Math.max(options.limit ?? 300, 1), 1000);
+  const offset = Math.max(options.offset ?? 0, 0);
   const where: string[] = ["j.active = 1"];
   const args: (string | number)[] = [];
 
@@ -322,8 +389,8 @@ export function listJobs(filters: JobFilters): { jobs: Job[]; total: number } {
   }[filters.sort];
 
   const rows = db
-    .prepare(`SELECT j.* FROM jobs j WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT 300`)
-    .all(...args) as JobRow[];
+    .prepare(`SELECT j.* FROM jobs j WHERE ${where.join(" AND ")} ORDER BY ${order} LIMIT ? OFFSET ?`)
+    .all(...args, limit, offset) as JobRow[];
 
   const total = (
     db.prepare(`SELECT COUNT(*) AS total FROM jobs j WHERE ${where.join(" AND ")}`).get(...args) as {
