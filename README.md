@@ -1,8 +1,11 @@
 # CUTJOB
 
 <!-- AUTOMATION-STATUS:START -->
-**Status automático:** branch `feat/etapa-4-3-v0.1.4` · versão 0.1.4 · atualização 2026-12-08 09:06 · 256 vagas ativas
+**Status automático:** branch `feat/fontes-ativas-v0.1.5` · versão 0.1.5 · atualização 2026-12-08 10:47 · 256 vagas ativas
 <!-- AUTOMATION-STATUS:END -->
+
+
+
 
 
 
@@ -319,6 +322,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\remove-scheduler.ps1
 A tarefa roda como o usuário atual, com logon interativo; se o computador dormir, o `StartWhenAvailable` executa quando ele voltar. O log fica em `data\sync.log` (ignorado pelo Git). Em Linux/macOS, um cron pode chamar `npm run sync:ytjobs` a cada 30 minutos, ajustando o caminho do projeto.
 
 A reconciliacao arquiva após `--missing-runs` (padrão 2) sincronizacoes sem a vaga aparecer na lista ativa. Vagas arquivadas não são apagadas e podem ser reativadas no admin. Se a fonte falhar ou a listagem não completar, a reconciliacao não roda/é ignorada para não arquivar em massa.
+
+## Fontes e ativação (0.1.5)
+
+- `npm run sources:status` mostra cada fonte, se está configurada/manual, quantas vagas (total/ativas) e o passo a passo.
+- O admin tem a seção **Fontes e ativação** com o mesmo resumo.
+- O scheduler `CUTJOB Sync` agora roda ytjobs + discord + x; o `data/sync-status.json` inclui o resultado de cada um.
+- O health check avisa se uma fonte configurada (Discord/X) falhar; fontes não configuradas ficam como "não configurado".
+- Instagram/LinkedIn continuam manuais (sem API pública geral); use Nova vaga ou Importar JSON. Não há scraping.
 
 ## Operação e qualidade (4.3)
 

@@ -1,6 +1,6 @@
 {
   "name": "cutjob",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "",
   "scripts": {
     "test": "tsc --noEmit",
@@ -17,6 +17,7 @@
     "sync:ytjobs:reconcile": "tsx scripts/sync-ytjobs.ts --reconcile-only",
     "backup:db": "tsx scripts/backup-db.ts",
     "check:health": "tsx scripts/check-health.ts",
+    "sources:status": "tsx scripts/source-status.ts",
     "sync:discord": "tsx scripts/sync-discord.ts",
     "sync:x": "tsx scripts/sync-x.ts",
     "seed:demo": "tsx scripts/seed.ts --demo --reset"

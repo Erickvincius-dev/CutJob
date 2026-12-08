@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { getStats } from "../src/lib/db";
+import { loadEnv } from "./load-env";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const BACKUP_DIR = path.join(DATA_DIR, "backups");
@@ -30,6 +31,8 @@ function readJson<T>(name: string): T | null {
   }
 }
 
+loadEnv();
+
 const alerts: string[] = [];
 const status = readJson<SyncStatus>("sync-status.json");
 
@@ -47,6 +50,22 @@ if (!status || !status.finishedAt) {
   if (status.exitCode !== 0 || status.ok === false) {
     alerts.push("A última sincronização registrou falha.");
   }
+
+  const syncSources = status.sources ?? [];
+  const checkSource = (name: string, label: string, configured: boolean) => {
+    if (!configured) return;
+    const source = syncSources.find((item) => item.name === name);
+    if (!source || source.exitCode !== 0) {
+      alerts.push(`A coleta de ${label} não está passando. Veja data/sync.log.`);
+    }
+  };
+
+  checkSource(
+    "discord",
+    "Discord",
+    Boolean(process.env.DISCORD_BOT_TOKEN?.trim() && process.env.DISCORD_CHANNEL_ID?.trim()),
+  );
+  checkSource("x", "X", Boolean(process.env.X_BEARER_TOKEN?.trim()));
 }
 
 const stats = getStats();

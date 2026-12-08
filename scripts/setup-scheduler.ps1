@@ -20,20 +20,29 @@ if (-not (Test-Path (Join-Path $project "data"))) {
 }
 
 $startedAt = Get-Date
+$sources = New-Object System.Collections.Generic.List[object]
+function Run-Source($name, $script) {
+  $output = & "NPM_PATH" run $script 2>&1
+  $code = $LASTEXITCODE
+  $output | Out-File -FilePath $log -Append -Encoding utf8
+  "[{0}] {1} finalizado com codigo {2}" -f (Get-Date), $name, $code | Out-File -FilePath $log -Append -Encoding utf8
+  [pscustomobject]@{ name = $name; script = $script; exitCode = $code; ok = ($code -eq 0) }
+}
 "[{0}] Iniciando sincronizacao..." -f (Get-Date) | Out-File -FilePath $log -Append -Encoding utf8
-$output = & "NPM_PATH" run sync:ytjobs 2>&1
-$code = $LASTEXITCODE
-$output | Out-File -FilePath $log -Append -Encoding utf8
-"[{0}] Finalizado com codigo {1}" -f (Get-Date), $code | Out-File -FilePath $log -Append -Encoding utf8
+$sources.Add((Run-Source "ytjobs" "sync:ytjobs")) | Out-Null
+$sources.Add((Run-Source "discord" "sync:discord")) | Out-Null
+$sources.Add((Run-Source "x" "sync:x")) | Out-Null
+$exitCode = if ($sources | Where-Object { -not $_.ok }) { 1 } else { 0 }
 
 $status = [pscustomobject]@{
   startedAt = $startedAt.ToString("o")
   finishedAt = (Get-Date).ToString("o")
-  exitCode = $code
-  ok = ($code -eq 0)
+  exitCode = $exitCode
+  ok = ($exitCode -eq 0)
+  sources = $sources
 }
-[System.IO.File]::WriteAllText((Join-Path $project "data\sync-status.json"), ($status | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
-exit $code
+[System.IO.File]::WriteAllText((Join-Path $project "data/sync-status.json"), ($status | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding($false)))
+exit $exitCode
 '@
 $workerContent = $workerContent.Replace('NPM_PATH', $npm)
 Set-Content -Path $worker -Value $workerContent -Encoding UTF8

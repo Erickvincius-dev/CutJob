@@ -3,6 +3,7 @@ import path from "node:path";
 import { isAdmin } from "@/lib/auth";
 import { getStats, listAllJobs } from "@/lib/db";
 import { missingFieldLabels, jobMissingFields } from "@/lib/job-quality";
+import { getSourceOverview } from "@/lib/source-overview";
 import { AdminLogin } from "@/components/AdminLogin";
 import { ImportJobs } from "@/components/ImportJobs";
 import { JobForm } from "@/components/JobForm";
@@ -37,6 +38,13 @@ function listBackups() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+const formatSourceDate = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+};
+
 const MANAGED_LABELS: Record<string, string> = {
   manual: "Manual",
   "ytjobs-site": "Site",
@@ -64,6 +72,7 @@ export default async function AdminPage() {
   const syncStatus = readJson<unknown>("sync-status.json");
   const health = readJson<unknown>("health.json");
   const backups = listBackups();
+  const sources = getSourceOverview();
 
   return (
     <div className="mx-auto max-w-7xl px-5 py-10 md:py-14">
@@ -94,8 +103,10 @@ export default async function AdminPage() {
         <section className="rounded-2xl border border-line bg-panel p-5 md:p-6">
           <h2 className="font-display text-xl font-semibold">Nova vaga</h2>
           <p className="mt-1 text-sm text-zinc-500">
-            Cadastre manualmente. O link original é obrigatório e é onde o visitante será enviado.
-          </p>
+                    Cadastre manualmente. O link original é obrigatório e é onde o visitante será enviado. Para
+                    Instagram/LinkedIn, selecione a fonte e use o link original; não há coletor automático nessas
+                    plataformas. Para Discord/X, use os comandos ou o painel Fontes.
+                  </p>
           <div className="mt-5">
             <JobForm />
           </div>
@@ -172,6 +183,65 @@ export default async function AdminPage() {
           )}
         </section>
       )}
+
+      <section className="mt-6 rounded-2xl border border-line bg-panel p-5 md:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Fontes</p>
+            <h2 className="mt-1 font-display text-xl font-semibold">Fontes e ativação</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              Veja o que já está configurado, quantas vagas cada fonte tem e o passo a passo para ativar.
+            </p>
+          </div>
+          <span className="h-fit shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-zinc-400">
+            {sources.filter((source) => source.configured).length} de {sources.length} prontas
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {sources.map((source) => {
+            const status = source.kind === "manual" ? "Manual" : source.configured ? "Configurado" : "Faltar ativar";
+            return (
+              <details key={source.source} className="rounded-xl border border-line bg-panel-2 p-3">
+                <summary className="flex cursor-pointer items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-zinc-200">{source.label}</span>
+                  <span
+                    className={`shrink-0 text-[11px] font-semibold ${
+                      source.kind === "manual"
+                        ? "text-amber-300"
+                        : source.configured
+                          ? "text-lime"
+                          : "text-red-300"
+                    }`}
+                  >
+                    {status}
+                  </span>
+                </summary>
+                <div className="mt-2 space-y-1 text-[11px] leading-relaxed text-zinc-400">
+                  <p>
+                    {source.jobs} vagas · {source.active} ativas
+                  </p>
+                  {source.lastSync && (
+                    <p>
+                      Última execução: {formatSourceDate(source.lastSync)}
+                      {source.lastExitCode === 1 ? " · falhou" : ""}
+                    </p>
+                  )}
+                  <p>{source.detail}</p>
+                  <ul className="ml-4 list-disc space-y-1">
+                    {source.instructions.map((instruction) => (
+                      <li key={instruction}>{instruction}</li>
+                    ))}
+                  </ul>
+                  {source.requiredEnv.length > 0 && (
+                    <p>Variáveis: {source.requiredEnv.join(", ")}</p>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </section>
 
       <section className="mt-10">
         <div className="flex items-center justify-between gap-4">
